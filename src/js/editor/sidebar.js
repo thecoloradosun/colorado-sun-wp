@@ -1,70 +1,39 @@
 /**
  * Editor Sidebar — NewsroomOS module.
  *
- * Restores and manages the post editor sidebar panels for the
- * Colorado Sun reporter workflow.
+ * Restores the post editor Excerpt panel in the block editor
+ * Document sidebar, applying settings from the NewsroomOS
+ * Editor Sidebar settings page.
  *
- * @package NewsroomOS
+ * @return {void}
  */
-
-(function (wp) {
+( function ( wp ) {
 	if ( ! wp || ! wp.data ) {
 		return;
 	}
 
-	var settings = window.NewsroomOS_EditorSettings || {};
+	const settings = window.NewsroomOS_EditorSettings || {};
 
-	/**
-	 * Apply excerpt panel settings on editor load.
-	 *
-	 * Uses subscribe to wait until the editor store is ready,
-	 * then ensures the Excerpt panel is enabled and opened.
-	 */
-	if ( settings.excerpt && settings.excerpt.enabled !== false ) {
-		var unsubscribe = wp.data.subscribe( function () {
-			var dispatch = wp.data.dispatch( 'core/edit-post' );
-			if ( ! dispatch ) {
-				return;
-			}
-
-			// Re-enable the Excerpt panel (in case a theme or plugin removed it).
-			dispatch.toggleEditorPanelEnabled( 'post-excerpt' );
-
-			// Open the Excerpt panel so reporters see it by default.
-			if ( ! wp.data.select( 'core/edit-post' ).isEditorPanelOpened( 'post-excerpt' ) ) {
-				dispatch.toggleEditorPanelOpened( 'post-excerpt' );
-			}
-
-			// Run once — unsubscribe after applying settings.
-			unsubscribe();
-		} );
+	if ( ! settings.excerpt || settings.excerpt.enabled === false ) {
+		return;
 	}
 
-	/**
-	 * Apply any additional panel visibility settings.
-	 */
-	if ( settings.panels ) {
-		var currentPostType = wp.data.select( 'core/editor' ).getCurrentPostType();
+	const unsubscribe = wp.data.subscribe( function () {
+		const dispatch = wp.data.dispatch( 'core/edit-post' );
 
-		settings.panels.forEach( function ( panel ) {
-			// Skip panels that don't apply to this post type.
-			if (
-				panel.post_types &&
-				panel.post_types.length &&
-				panel.post_types.indexOf( currentPostType ) === -1
-			) {
-				return;
-			}
+		if ( ! dispatch ) {
+			return;
+		}
 
-			if ( panel.hidden ) {
-				wp.data.dispatch( 'core/edit-post' ).removeEditorPanel( panel.name );
-			} else {
-				wp.data.dispatch( 'core/edit-post' ).toggleEditorPanelEnabled( panel.name );
-			}
+		// Re-enable the Excerpt panel (in case a theme or plugin removed it).
+		dispatch.toggleEditorPanelEnabled( 'post-excerpt' );
 
-			if ( panel.opened ) {
-				wp.data.dispatch( 'core/edit-post' ).toggleEditorPanelOpened( panel.name );
-			}
-		} );
-	}
-})( window.wp );
+		// Open the Excerpt panel so reporters see it by default.
+		if ( ! wp.data.select( 'core/edit-post' ).isEditorPanelOpened( 'post-excerpt' ) ) {
+			dispatch.toggleEditorPanelOpened( 'post-excerpt' );
+		}
+
+		// Run once — unsubscribe after applying settings.
+		unsubscribe();
+	} );
+} )( window.wp );
