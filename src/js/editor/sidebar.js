@@ -5,6 +5,7 @@
  * Document sidebar, applying settings from the NewsroomOS
  * Editor Sidebar settings page.
  *
+ * @param {Object} wp WordPress global with data stores.
  * @return {void}
  */
 ( function ( wp ) {
@@ -29,7 +30,11 @@
 		dispatch.toggleEditorPanelEnabled( 'post-excerpt' );
 
 		// Open the Excerpt panel so reporters see it by default.
-		if ( ! wp.data.select( 'core/edit-post' ).isEditorPanelOpened( 'post-excerpt' ) ) {
+		if (
+			! wp.data
+				.select( 'core/edit-post' )
+				.isEditorPanelOpened( 'post-excerpt' )
+		) {
 			dispatch.toggleEditorPanelOpened( 'post-excerpt' );
 		}
 
