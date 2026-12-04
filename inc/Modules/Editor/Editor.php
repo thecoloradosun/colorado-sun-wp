@@ -138,6 +138,7 @@ class Editor {
 						<th scope="row"><?php esc_html_e( 'Show Excerpt Panel', 'newsroomos' ); ?></th>
 						<td>
 							<label>
+								<input type="hidden" name="<?php echo esc_attr( self::SETTINGS_KEY ); ?>[excerpt][enabled]" value="0">
 								<input type="checkbox" name="<?php echo esc_attr( self::SETTINGS_KEY ); ?>[excerpt][enabled]" value="1" <?php checked( $settings['excerpt']['enabled'] ); ?>>
 								<?php esc_html_e( 'Display the Excerpt panel in the Document sidebar', 'newsroomos' ); ?>
 							</label>
@@ -147,6 +148,7 @@ class Editor {
 						<th scope="row"><?php esc_html_e( 'Open by Default', 'newsroomos' ); ?></th>
 						<td>
 							<label>
+								<input type="hidden" name="<?php echo esc_attr( self::SETTINGS_KEY ); ?>[excerpt][opened]" value="0">
 								<input type="checkbox" name="<?php echo esc_attr( self::SETTINGS_KEY ); ?>[excerpt][opened]" value="1" <?php checked( $settings['excerpt']['opened'] ); ?>>
 								<?php esc_html_e( 'Expand the Excerpt panel automatically when editing a post', 'newsroomos' ); ?>
 							</label>
