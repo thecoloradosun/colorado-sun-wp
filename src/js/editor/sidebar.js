@@ -13,7 +13,7 @@
 	}
 
 	const settings = window.NewsroomOS_EditorSettings || {};
-	const STORE    = 'core/editor';
+	const STORE = 'core/editor';
 
 	if ( ! settings.excerpt && ! settings.panels ) {
 		return;
