@@ -21,17 +21,81 @@ class Editor {
 	const SETTINGS_KEY = 'newsroomos_editor_settings';
 
 	/**
+	 * Core editor panel identifiers used by Gutenberg.
+	 *
+	 * @return array<string, array{label: string, default_show: bool, post_types: string[]}>
+	 */
+	public static function get_known_panels(): array {
+		return [
+			'post-status'             => [
+				'label'         => __( 'Status & Visibility', 'newsroomos' ),
+				'default_show'  => true,
+				'post_types'    => [ 'post', 'page' ],
+			],
+			'taxonomy-panel-category' => [
+				'label'         => __( 'Categories', 'newsroomos' ),
+				'default_show'  => true,
+				'post_types'    => [ 'post' ],
+			],
+			'taxonomy-panel-post_tag'  => [
+				'label'         => __( 'Tags', 'newsroomos' ),
+				'default_show'  => true,
+				'post_types'    => [ 'post' ],
+			],
+			'featured-image'          => [
+				'label'         => __( 'Featured Image', 'newsroomos' ),
+				'default_show'  => true,
+				'post_types'    => [ 'post', 'page' ],
+			],
+			'post-excerpt'            => [
+				'label'         => __( 'Excerpt', 'newsroomos' ),
+				'default_show'  => true,
+				'post_types'    => [ 'post' ],
+			],
+			'discussion-panel'        => [
+				'label'         => __( 'Discussion', 'newsroomos' ),
+				'default_show'  => false,
+				'post_types'    => [ 'post' ],
+			],
+			'post-link'               => [
+				'label'         => __( 'Permalink', 'newsroomos' ),
+				'default_show'  => true,
+				'post_types'    => [ 'post', 'page' ],
+			],
+			'page-attributes'         => [
+				'label'         => __( 'Page Attributes', 'newsroomos' ),
+				'default_show'  => false,
+				'post_types'    => [ 'page' ],
+			],
+		];
+	}
+
+	/**
 	 * Default settings.
 	 *
 	 * @return array
 	 */
 	public static function default_settings(): array {
-		return [
+		$defaults = [
 			'excerpt' => [
 				'enabled' => true,
 				'opened'  => true,
 			],
+			'panels'  => [],
 		];
+
+		foreach ( self::get_known_panels() as $panel_id => $info ) {
+			foreach ( $info['post_types'] as $pt ) {
+				if ( ! isset( $defaults['panels'][ $pt ] ) ) {
+					$defaults['panels'][ $pt ] = [];
+				}
+				$defaults['panels'][ $pt ][ $panel_id ] = [
+					'show' => $info['default_show'],
+				];
+			}
+		}
+
+		return $defaults;
 	}
 
 	/**
@@ -57,11 +121,7 @@ class Editor {
 		add_action( 'admin_menu', [ __CLASS__, 'add_admin_menu' ] );
 		add_action( 'admin_init', [ __CLASS__, 'register_settings' ] );
 		add_action( 'admin_enqueue_scripts', [ __CLASS__, 'enqueue_admin_assets' ] );
-
-		// Block editor (Gutenberg) — restore and manage sidebar panels.
 		add_action( 'enqueue_block_editor_assets', [ __CLASS__, 'enqueue_editor_assets' ] );
-
-		// Classic editor fallback — reposition the Excerpt meta box.
 		add_action( 'add_meta_boxes', [ __CLASS__, 'handle_classic_editor_excerpt' ], 999 );
 	}
 
@@ -104,12 +164,25 @@ class Editor {
 	 * @return array
 	 */
 	public static function sanitize_settings( $input ): array {
-		$defaults = self::default_settings();
-		$clean    = $defaults;
+		$clean = self::default_settings();
 
 		if ( isset( $input['excerpt'] ) && is_array( $input['excerpt'] ) ) {
 			$clean['excerpt']['enabled'] = ! empty( $input['excerpt']['enabled'] );
 			$clean['excerpt']['opened']  = ! empty( $input['excerpt']['opened'] );
+		}
+
+		if ( isset( $input['panels'] ) && is_array( $input['panels'] ) ) {
+			foreach ( $input['panels'] as $pt => $panel_data ) {
+				if ( ! is_array( $panel_data ) ) {
+					continue;
+				}
+				foreach ( $panel_data as $panel_id => $settings ) {
+					if ( ! isset( $clean['panels'][ $pt ][ $panel_id ] ) ) {
+						continue;
+					}
+					$clean['panels'][ $pt ][ $panel_id ]['show'] = ! empty( $settings['show'] );
+				}
+			}
 		}
 
 		return $clean;
@@ -122,11 +195,12 @@ class Editor {
 	 */
 	public static function render_settings_page(): void {
 		$settings = self::get_settings();
+		$known    = self::get_known_panels();
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'Editor Sidebar', 'newsroomos' ); ?></h1>
 			<p>
-				<?php esc_html_e( 'Configure how the post editor sidebar panels appear for reporters and editors. Changes apply to the block editor (Gutenberg) and fall back to classic editor meta box positioning for the Excerpt field.', 'newsroomos' ); ?>
+				<?php esc_html_e( 'Configure how the post editor sidebar panels appear for reporters and editors. Changes apply to the block editor (Gutenberg).', 'newsroomos' ); ?>
 			</p>
 
 			<form method="post" action="options.php">
@@ -159,10 +233,43 @@ class Editor {
 					</tr>
 				</table>
 
-				<h2 class="title"><?php esc_html_e( 'Coming Soon — Full Panel Management', 'newsroomos' ); ?></h2>
+				<h2 class="title"><?php esc_html_e( 'Panel Visibility by Post Type', 'newsroomos' ); ?></h2>
 				<p>
-					<?php esc_html_e( 'Future updates will let you show, hide, and reorder each sidebar panel independently, per post type — streamlining the editor to match the reporter workflow exactly.', 'newsroomos' ); ?>
+					<?php esc_html_e( 'Show or hide each sidebar panel for each post type. Panels hidden here are removed from the Document sidebar entirely.', 'newsroomos' ); ?>
 				</p>
+
+				<?php foreach ( $settings['panels'] as $post_type => $panels ) : ?>
+					<?php $pt_object = get_post_type_object( $post_type ); ?>
+					<?php $pt_label  = $pt_object ? $pt_object->labels->singular_name : $post_type; ?>
+					<h3><?php echo esc_html( $pt_label ); ?></h3>
+					<table class="form-table">
+						<tbody>
+							<?php foreach ( $panels as $panel_id => $panel_config ) : ?>
+								<?php
+								if ( ! isset( $known[ $panel_id ] ) ) {
+									continue;
+								}
+								$checkbox_name = sprintf(
+									'%s[panels][%s][%s][show]',
+									self::SETTINGS_KEY,
+									$post_type,
+									$panel_id
+								);
+								?>
+								<tr>
+									<th scope="row"><?php echo esc_html( $known[ $panel_id ]['label'] ); ?></th>
+									<td>
+										<label>
+											<input type="hidden" name="<?php echo esc_attr( $checkbox_name ); ?>" value="0">
+											<input type="checkbox" name="<?php echo esc_attr( $checkbox_name ); ?>" value="1" <?php checked( $panel_config['show'] ); ?>>
+											<?php esc_html_e( 'Show in editor sidebar', 'newsroomos' ); ?>
+										</label>
+									</td>
+								</tr>
+							<?php endforeach; ?>
+						</tbody>
+					</table>
+				<?php endforeach; ?>
 
 				<?php submit_button( 'Save Editor Settings' ); ?>
 			</form>
@@ -180,28 +287,23 @@ class Editor {
 		if ( 'newsroomos_page_newsroomos-editor' !== $hook ) {
 			return;
 		}
-		wp_add_inline_style(
-			'wp-admin',
-			'.newsroomos-editor-future{opacity:0.6}'
-		);
 	}
 
 	/**
 	 * Enqueue JS for the Block Editor (Gutenberg).
 	 *
-	 * Passes PHP settings to the front-end script that manages
-	 * sidebar panel visibility and open/closed state.
-	 *
 	 * @return void
 	 */
 	public static function enqueue_editor_assets(): void {
-		$settings = self::get_settings();
+		$current_post_type = get_current_screen() ? get_current_screen()->post_type : 'post';
+		$settings          = self::get_settings();
+		$post_type_config  = $settings['panels'][ $current_post_type ] ?? [];
 
 		wp_enqueue_script(
 			'newsroomos-editor-sidebar',
-			plugins_url( 'src/js/editor/sidebar.js', dirname( __DIR__, 2 ) ),
+			plugins_url( 'src/js/editor/sidebar.js', dirname( __DIR__, 3 ) . '/plugin.php' ),
 			[ 'wp-edit-post', 'wp-data', 'wp-plugins' ],
-			'1.0.0',
+			'1.1.0',
 			true
 		);
 
@@ -210,16 +312,13 @@ class Editor {
 			'NewsroomOS_EditorSettings',
 			[
 				'excerpt' => $settings['excerpt'],
+				'panels'  => $post_type_config,
 			]
 		);
 	}
 
 	/**
 	 * Classic editor fallback — reposition the Excerpt meta box.
-	 *
-	 * For users who still use the classic editor (or have it installed
-	 * alongside Gutenberg), re-adds the Excerpt meta box to the sidebar
-	 * at the top position.
 	 *
 	 * @return void
 	 */
@@ -229,7 +328,6 @@ class Editor {
 			return;
 		}
 
-		// Remove and re-add at the top of the sidebar.
 		remove_meta_box( 'postexcerpt', 'post', 'side' );
 		add_meta_box(
 			'postexcerpt',
