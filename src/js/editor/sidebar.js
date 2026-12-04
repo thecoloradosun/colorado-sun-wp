@@ -19,8 +19,14 @@
 		return;
 	}
 
+	const STORE = 'core/editor';
+
 	const unsubscribe = wp.data.subscribe( function () {
-		const dispatch = wp.data.dispatch( 'core/edit-post' );
+		// Unsubscribe FIRST — prevents infinite recursion when
+		// dispatch triggers store state changes that re-emit to subscribers.
+		unsubscribe();
+
+		const dispatch = wp.data.dispatch( STORE );
 
 		if ( ! dispatch ) {
 			return;
@@ -32,13 +38,10 @@
 		// Open the Excerpt panel so reporters see it by default.
 		if (
 			! wp.data
-				.select( 'core/edit-post' )
+				.select( STORE )
 				.isEditorPanelOpened( 'post-excerpt' )
 		) {
 			dispatch.toggleEditorPanelOpened( 'post-excerpt' );
 		}
-
-		// Run once — unsubscribe after applying settings.
-		unsubscribe();
 	} );
 } )( window.wp );
