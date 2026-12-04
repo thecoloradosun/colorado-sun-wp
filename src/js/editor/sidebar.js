@@ -36,11 +36,7 @@
 		dispatch.toggleEditorPanelEnabled( 'post-excerpt' );
 
 		// Open the Excerpt panel so reporters see it by default.
-		if (
-			! wp.data
-				.select( STORE )
-				.isEditorPanelOpened( 'post-excerpt' )
-		) {
+		if ( ! wp.data.select( STORE ).isEditorPanelOpened( 'post-excerpt' ) ) {
 			dispatch.toggleEditorPanelOpened( 'post-excerpt' );
 		}
 	} );
