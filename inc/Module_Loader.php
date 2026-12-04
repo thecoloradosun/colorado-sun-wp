@@ -183,8 +183,31 @@ class Module_Loader {
 		if ( ! is_array( $active_modules ) ) {
 			$active_modules = [];
 		}
-		// All-registered modules: ensure every module dir with module.php is loaded
-		// (belt-and-suspenders: some hosts cache stale option values; always load available modules).
+
+		// First run: seed the option with all modules found on disk.
+		if ( empty( $active_modules ) ) {
+			$modules_dir = __DIR__ . '/Modules';
+			foreach ( scandir( $modules_dir ) as $dir ) {
+				if ( '.' === $dir || '..' === $dir ) {
+					continue;
+				}
+				$module_file = $modules_dir . '/' . $dir . '/module.php';
+				if ( file_exists( $module_file ) ) {
+					$active_modules[] = $module_file;
+				}
+			}
+			update_option( self::MODULES_OPTION_NAME, $active_modules );
+		}
+
+		// Load all active modules.
+		foreach ( $active_modules as $module ) {
+			if ( file_exists( $module ) ) {
+				require_once $module;
+			}
+		}
+
+		// Also load any new modules on disk that aren't in the saved list
+		// (new modules from a deploy should work without requiring admin config).
 		$modules_dir = __DIR__ . '/Modules';
 		foreach ( scandir( $modules_dir ) as $dir ) {
 			if ( '.' === $dir || '..' === $dir ) {
@@ -192,13 +215,7 @@ class Module_Loader {
 			}
 			$module_file = $modules_dir . '/' . $dir . '/module.php';
 			if ( file_exists( $module_file ) && ! in_array( $module_file, $active_modules, true ) ) {
-				$active_modules[] = $module_file;
-			}
-		}
-		update_option( self::MODULES_OPTION_NAME, $active_modules );
-		foreach ( $active_modules as $module ) {
-			if ( file_exists( $module ) ) {
-				require_once $module;
+				require_once $module_file;
 			}
 		}
 	}
