@@ -32,7 +32,11 @@
 		if ( settings.excerpt ) {
 			if ( settings.excerpt.enabled !== false ) {
 				dispatch.toggleEditorPanelEnabled( 'post-excerpt' );
-				if ( ! wp.data.select( STORE ).isEditorPanelOpened( 'post-excerpt' ) ) {
+				if (
+					! wp.data
+						.select( STORE )
+						.isEditorPanelOpened( 'post-excerpt' )
+				) {
 					dispatch.toggleEditorPanelOpened( 'post-excerpt' );
 				}
 			}
@@ -40,10 +44,6 @@
 
 		// --- Panel visibility by post type ---
 		if ( settings.panels ) {
-			const currentPostType = wp.data
-				.select( 'core/editor' )
-				.getCurrentPostType();
-
 			Object.keys( settings.panels ).forEach( function ( panelId ) {
 				const config = settings.panels[ panelId ];
 				if ( config.show === false ) {
