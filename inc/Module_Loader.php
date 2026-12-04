@@ -205,18 +205,5 @@ class Module_Loader {
 				require_once $module;
 			}
 		}
-
-		// Also load any new modules on disk that aren't in the saved list
-		// (new modules from a deploy should work without requiring admin config).
-		$modules_dir = __DIR__ . '/Modules';
-		foreach ( scandir( $modules_dir ) as $dir ) {
-			if ( '.' === $dir || '..' === $dir ) {
-				continue;
-			}
-			$module_file = $modules_dir . '/' . $dir . '/module.php';
-			if ( file_exists( $module_file ) && ! in_array( $module_file, $active_modules, true ) ) {
-				require_once $module_file;
-			}
-		}
 	}
 }
