@@ -1,7 +1,7 @@
 /**
  * Editor Sidebar — NewsroomOS module.
  *
- * Restores the post editor Excerpt panel in the block editor
+ * Version 1.0.1 — Restores the post editor Excerpt panel in the block editor
  * Document sidebar, applying settings from the NewsroomOS
  * Editor Sidebar settings page.
  *

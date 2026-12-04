@@ -201,7 +201,7 @@ class Editor {
 			'newsroomos-editor-sidebar',
 			plugins_url( 'src/js/editor/sidebar.js', dirname( __DIR__, 2 ) ),
 			[ 'wp-edit-post', 'wp-data', 'wp-plugins' ],
-			'1.0.0',
+			'1.0.1',
 			true
 		);
 
